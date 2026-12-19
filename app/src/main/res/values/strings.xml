@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Deadliner</string>
+    <string name="action_add_task">Add task</string>
+    <string name="action_back">Back</string>
+    <string name="action_favourite">Add to favourites</string>
+    <string name="action_unfavourite">Remove from favourites</string>
+    <string name="required_field">Required</string>
+    <string name="title_required">Enter a task title.</string>
+    <string name="deadline_required">Enter a deadline.</string>
+    <string name="subject_required">Select a subject to save.</string>
 </resources>

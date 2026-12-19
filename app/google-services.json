@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "64642395081",
+    "project_id": "deadliner-df164",
+    "storage_bucket": "deadliner-df164.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:64642395081:android:2ba8cd32d286cb31159618",
+        "android_client_info": {
+          "package_name": "com.example.deadliner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCaO_a5TEtlM9WhzFeCNN6_ad7nThwAbgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,11 @@
 package com.example.deadliner.ui.components
 
 import android.content.res.Configuration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.deadliner.R
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,8 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.deadliner.data.Task
-import com.example.deadliner.data.sampleTasks
+import com.example.deadliner.domain.model.Task
+import com.example.deadliner.data.repository.sampleTasks
 import com.example.deadliner.ui.theme.DeadlinerTheme
 import com.example.deadliner.ui.theme.Spacing
 
@@ -49,7 +54,13 @@ fun TaskCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onFavouriteClick) {
+            val favouriteLabel = stringResource(
+                if (task.isFavourite) R.string.action_unfavourite else R.string.action_favourite
+            )
+            IconButton(
+                onClick = onFavouriteClick,
+                modifier = Modifier.semantics { contentDescription = favouriteLabel }
+            ) {
                 Text(
                     text = if (task.isFavourite) "★" else "☆",
                     style = MaterialTheme.typography.headlineSmall

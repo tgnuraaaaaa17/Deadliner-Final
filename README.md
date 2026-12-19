@@ -1,133 +1,94 @@
 # Deadliner
 
-Deadliner is a study task and deadline tracker for university and college students. It keeps subjects and assignments with deadlines in one place, so students can see what is coming up and mark tasks as done.
+Deadliner helps students track assignments, subjects and deadlines. Students can create, view, edit, complete, favorite and delete tasks. The app also offers search, subject filters, a study timer and a public task-idea feed.
 
-- **SIS 3:** the screens of the app with Jetpack Compose (layout and styling).
-- **SIS 4:** the same app refactored to MVVM (ViewModel, UI state, repository, lifecycle logs).
+## Run locally
 
-Data is kept in memory; saving to disk is out of scope for these assignments.
+1. Open the project folder in Android Studio and wait for Gradle sync.
+2. Use an Android emulator or device with API 25 or newer. Notification permission is requested on supported Android versions when starting the timer.
+3. Run the `app` configuration. Internet access is needed for the initial account and cloud operations and for refreshing the public idea feed.
+4. Use the Firebase configuration associated with this Android application. The project expects `app/google-services.json`.
 
-## Screens
+## Architecture
 
-| Screen | Light | Dark |
+The app uses a single Activity, Jetpack Compose, Navigation Compose, MVVM, Koin, Firebase Authentication and Firestore. Retrofit with Gson loads public task ideas. Room caches those ideas and DataStore remembers the home-screen sort setting.
+
+```mermaid
+flowchart TD
+    UI[Compose screens] -->|events| VM[ViewModels]
+    VM -->|state via StateFlow| UI
+    VM --> UC[Save and delete use cases]
+    UC --> TR[TaskRepository]
+    TR --> FS[Firestore implementation]
+    VM --> IR[IdeaRepository]
+    IR --> API[Retrofit API]
+    IR --> DB[Room DAO and database]
+    VM --> SR[SettingsRepository]
+    SR --> DS[DataStore]
+```
+
+## Packages
+
+- `ui` contains navigation, UI states and ViewModels.
+- `ui/screens`, `ui/components` and `ui/theme` contain Compose screens, reusable components and styling.
+- `domain/model`, `domain/repository` and `domain/usecase` contain domain models, contracts and task actions.
+- `data` contains cloud mapping, API models, Room classes and repository implementations.
+- `di` contains Koin modules. `notifications` contains the timer notification helper and messaging service.
+
+## Course checklist
+
+| Requirement | Implementation |
+| --- | --- |
+| AR-1–3 | `domain`, `data`, `ui`, `di`; `TaskRepository` and `TaskRepositoryImpl` |
+| AR-4 | `domain/usecase/SaveTaskUseCase.kt`, `DeleteTaskUseCase.kt` |
+| AR-5–7 | `ui/TasksViewModel.kt`, `AuthViewModel.kt`, `di/AppModule.kt` |
+| AR-8 | `data/repository/TaskDocument.kt`, `IdeaRepository.kt` |
+| AR-9–10 | `MainActivity.kt`, `AndroidManifest.xml`, `notifications/PushService.kt` |
+| FN-1 | Debug APK in `app/build/outputs/apk/debug/`; clean emulator test still required |
+| FN-2–3 | `ui/screens/AddTaskScreen.kt`, `TaskDetailScreen.kt`, `ui/AppNavigation.kt` |
+| FN-4 | `data/remote /ApiService.kt`, `di/NetworkModule.kt`, `IdeaRepository.kt` |
+| FN-5 | `ui/screens/HomeScreen.kt`, `TaskListScreen.kt`, `IdeasScreen.kt` |
+| FN-6, FN-8 | `data/local/IdeaDao.java`, `IdeaDatabase.java`, `IdeaRepository.kt` |
+| FN-7 | `data/repository/SettingsRepository.kt`, `ui/TasksViewModel.kt` |
+| FN-9–11 | `ui/TasksViewModel.kt`, `TasksUiState.kt`, `IdeasViewModel.kt` |
+| FN-12 | `ui/screens/HomeScreen.kt`, `StudyTimerCard.kt`, `notifications/StudyNotificationHelper.kt` |
+| FN-13–14 | `data/auth/FirebaseAuthRepository.kt`, `TaskRepositoryImpl.kt`; console verification remains |
+| UI-1–10 | `ui/screens`, `ui/components`, `ui/theme`; verify rotation and accessibility on device |
+| CQ-1–4 | Kotlin sources and `./gradlew :app:lintDebug` |
+| DD-1–7 | Git history, this README, screenshots below; publish APK and demo video before submission |
+
+## Screenshots
+
+| Sign in | Create account | Home |
 | --- | --- | --- |
-| **Home**: subject chips (`LazyRow`) and upcoming deadlines (`LazyColumn`) | ![](screenshots/home_light.png) | ![](screenshots/home_dark.png) |
-| **All tasks**: full list of tasks with an empty state | ![](screenshots/list_light.png) | ![](screenshots/list_dark.png) |
-| **Task details**: receives the task `id`, "Mark as completed" toggle | ![](screenshots/details_light.png) | ![](screenshots/details_dark.png) |
-| **Add task**: title, deadline, subject chips, Save | ![](screenshots/add_light.png) | ![](screenshots/add_dark.png) |
+| ![Sign in](screenshots/sign_in.png) | ![Create account](screenshots/sign_up.png) | ![Home](screenshots/home_final.png) |
 
-## Sketch vs. final app
-
-Sketches with labeled blocks (Scaffold, TopAppBar, Column, Row, LazyRow, LazyColumn, Card) are in [`design/Deadliner.png`](design/Deadliner.png). They were the first commit of the repository.
-
-What changed between the sketch and the app:
-
-| Sketch | Final app | Why |
+| All tasks | Add task | Task ideas |
 | --- | --- | --- |
-| "+" button drawn inside the top bar | `FloatingActionButton` at the bottom right | A FAB is the standard Material pattern and easier to tap |
-| Subject chips wrapped into 3 rows on Add Task | One horizontal `LazyRow` | `LazyRow` scrolls sideways and does not wrap |
-| Circle icon in the task card | `Checkbox` | Shows completed state without extra icon dependencies |
-| Task List reached from nowhere | "All" button in the Home top bar | Gives the list screen a clear entry point |
-| Back arrow icon | `←` text inside an `IconButton` | Avoids the icons library; the button is still 48 dp |
+| ![All tasks](screenshots/tasks_final.png) | ![Add task](screenshots/add_final.png) | ![Task ideas](screenshots/ideas_final.png) |
 
-## How the requirements are covered (SIS 3)
+| Task details | Sign out confirmation |
+| --- | --- |
+| ![Task details](screenshots/details_final.png) | ![Sign out confirmation](screenshots/signout_confirmation.png) |
 
-- **Layout:** every screen uses `Scaffold` + top app bar; non-start screens have a working back button. Lists use `LazyColumn`, subjects use `LazyRow`. Long titles use `maxLines` + `TextOverflow.Ellipsis`; empty lists show a "No tasks yet" state.
-- **Styling:** custom color scheme generated with Material Theme Builder, defined only in `ui/theme`. Screens use `MaterialTheme.colorScheme` and `MaterialTheme.typography`. Spacing comes from the `Spacing` object (4, 8, 16, 24 dp, plus a 48 dp touch target). Dark mode is supported.
-- **Structure:** reusable composables `TaskCard`, `SubjectChip`, `SectionHeader`, each with light and dark `@Preview`; every screen also has previews.
-- **Navigation:** Navigation Compose with routes `home`, `list`, `detail/{taskId}`, `add`. The detail screen gets `taskId` as a navigation argument and finds the task by id.
+## Build and test
 
-## Architecture (SIS 4: MVVM)
-
-The architecture was planned before the refactor (first SIS 4 commit): diagram in [`design/architecture.png`](design/architecture.png), one traced click in [`design/trace.md`](design/trace.md).
-
-```
-View (waiter)                    ViewModel (chef)               Model (fridge)
-HomeRoute -> HomeScreen          TasksViewModel                 TaskRepository
-TaskListRoute -> TaskListScreen   _uiState (MutableStateFlow)    tasks list
-TaskDetailRoute -> TaskDetailScreen uiState (StateFlow)          delay(), shouldFail
-AddTaskRoute -> AddTaskScreen
-      | events (lambdas) ------------>  | ---- suspend functions ---->  |
-      | <------ uiState (state) ------- | <---- List<Task> / error ---- |
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+./gradlew :app:lintDebug
 ```
 
-Search, subject filter, favorites and the add-task form now live in the ViewModel, not in the screens. Screens are stateless: they get a `TasksUiState` and send events up.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-### Trace one click: typing "ess" in the search field
-1. `HomeScreen` text field calls `onSearchChange("ess")`.
-2. That is `viewModel::onSearchChange`, passed in `HomeRoute` (ui/screens/HomeScreen.kt).
-3. `TasksViewModel.onSearchChange` runs `_uiState.update { it.copy(searchQuery = ..., visibleTasks = filter(...)) }`.
-4. `uiState` emits a new state. `HomeRoute` collects it with `collectAsStateWithLifecycle()`.
-5. `HomeScreen` is recomposed and shows only the matching tasks (or "No tasks found").
+## Demo video
 
-### The four states
-Loading (spinner), content (list), empty ("No tasks found"), error (message + Retry).
-Each one has a `@Preview` in `HomeScreen.kt`, built from a fake `TasksUiState`.
+[Watch the two-minute Deadliner walkthrough](final-materials/Deadliner_Demo.webm). The video is silent and shows account screens, task management, ideas, the study timer and sign out confirmation.
 
-### Proof: rotation
-Logcat after launching the app and rotating the emulator twice (portrait -> landscape -> portrait).
-Command: `adb logcat -s Lifecycle VM` (timestamps shortened).
+## Future improvements
 
-```
-01:09:48.663 D Lifecycle: MainActivity onCreate
-01:09:48.823 D Lifecycle: MainActivity onStart
-01:09:48.833 D Lifecycle: MainActivity onResume
-01:09:48.921 D VM      : TasksViewModel init
-                                                   <- first rotation
-01:09:51.460 D Lifecycle: MainActivity onPause
-01:09:51.469 D Lifecycle: MainActivity onStop
-01:09:51.539 D Lifecycle: MainActivity onDestroy
-01:09:51.554 D Lifecycle: MainActivity onCreate
-01:09:51.559 D Lifecycle: MainActivity onStart
-01:09:51.562 D Lifecycle: MainActivity onResume
-                                                   <- second rotation
-01:09:56.931 D Lifecycle: MainActivity onPause
-01:09:56.990 D Lifecycle: MainActivity onStop
-01:09:57.068 D Lifecycle: MainActivity onDestroy
-01:09:57.085 D Lifecycle: MainActivity onCreate
-01:09:57.087 D Lifecycle: MainActivity onStart
-01:09:57.087 D Lifecycle: MainActivity onResume
-```
+Add a structured date picker, reminder scheduling that survives process termination, and more automated UI tests.
 
-`TasksViewModel init` appears only once, at the start. There is no `init` and no `onCleared` after either rotation.
+## Final defense
 
-For contrast, when the Activity is closed for real (Back / app stopped), `onCleared` appears right before `onDestroy`, and the next launch prints `init` again:
-
-```
-01:09:33.766 D Lifecycle: MainActivity onStop
-01:09:33.933 D VM      : TasksViewModel onCleared
-01:09:33.933 D Lifecycle: MainActivity onDestroy
-...
-01:09:48.921 D VM      : TasksViewModel init
-```
-
-Explanation:
-> When the screen rotates, Android destroys MainActivity (`onDestroy`) and creates a new one (`onCreate`), so the log shows a full lifecycle each time. The ViewModel is not stored inside the Activity but in a separate store, so Android hands the same instance to the new Activity and `onCleared` is not called. The search text, the selected chip and the favorites live in `_uiState` inside the ViewModel, so they survive the rotation. The new Activity just draws the screen again from the same `uiState`.
-
-## Project structure
-
-```
-app/src/main/java/com/example/deadliner/
-├── data/            Task data class, sample data, TaskRepository (delay, simulated error)
-├── ui/
-│   ├── components/  TaskCard, SubjectChip, SectionHeader
-│   ├── screens/     Route (knows ViewModel) + stateless Screen + previews:
-│   │                Home, TaskList, TaskDetail, AddTask
-│   ├── theme/       Color, Theme, Type, Spacing
-│   ├── TasksUiState.kt   TasksUiState + TaskDraft
-│   ├── TasksViewModel.kt state + events + search/filter logic
-│   └── AppNavigation.kt
-└── MainActivity.kt  lifecycle logs
-design/              sketches (SIS 3), architecture diagram and trace (SIS 4)
-screenshots/         light and dark screenshots
-```
-
-## How to run
-
-1. Open the project in Android Studio.
-2. Wait for Gradle sync to finish.
-3. Press Run on an emulator or a connected device.
-
-## AI usage
-
-See [AI_USAGE.md](AI_USAGE.md).
+The editable slides are in [Deadliner_Final.pptx](final-materials/Deadliner_Final.pptx). Kazakh speaking notes and questions are in [DEFENSE_KK.md](DEFENSE_KK.md).
