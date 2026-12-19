@@ -89,6 +89,3 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 Add a structured date picker, reminder scheduling that survives process termination, and more automated UI tests.
 
-## Final defense
-
-The editable slides are in [Deadliner_Final.pptx](final-materials/Deadliner_Final.pptx). Kazakh speaking notes and questions are in [DEFENSE_KK.md](DEFENSE_KK.md).
